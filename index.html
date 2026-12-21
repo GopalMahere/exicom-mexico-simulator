@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXICOM | MEXICO MARKET ENTRY SIMULATOR</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Persistent Top Executive Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-eyebrow">
+          <span>EXICOM POWER SOLUTIONS · BD STRATEGY &amp; SUPPLY CHAIN</span>
+          <span class="badge badge-verified">Verified Research + Auditable Model</span>
+        </div>
+        <h1 class="brand-title">EXICOM | MEXICO MARKET ENTRY SIMULATOR</h1>
+        <p class="brand-subtitle">Critical Power Solutions – Latin America Market Expansion (Rectifiers &amp; Lithium-Ion Telecom Backup)</p>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="control-pill" title="Display Currency across financial modules (Base calculations in USD)">
+          <span>Currency:</span>
+          <select id="global-currency" aria-label="Display Currency">
+            <option value="USD">USD ($)</option>
+            <option value="MXN">MXN (MX$)</option>
+            <option value="INR">INR (₹)</option>
+          </select>
+        </div>
+        <div class="control-pill" title="Editable USD to MXN Exchange Rate">
+          <span>USD/MXN:</span>
+          <input id="global-fx-mxn" type="number" step="0.05" min="1" style="width:62px;" aria-label="USD to MXN exchange rate" />
+        </div>
+        <div class="control-pill" title="Editable USD to INR Exchange Rate">
+          <span>USD/INR:</span>
+          <input id="global-fx-inr" type="number" step="0.1" min="1" style="width:62px;" aria-label="USD to INR exchange rate" />
+        </div>
+        <span id="save-status" class="save-status">Saved locally</span>
+        <button class="btn btn-ghost-light btn-sm" id="btn-print-report" title="Generate printable executive recommendation &amp; summary report">🖨 Print Report</button>
+        <button class="btn btn-ghost-light btn-sm" id="btn-export-summary" title="Export full simulator state &amp; research bundle (JSON)">⬇ Export Summary</button>
+        <button class="btn btn-ghost-light btn-sm" id="btn-reset-all" title="Restore verified baseline data &amp; default hypothetical scenarios">↺ Reset Baseline</button>
+      </div>
+    </div>
+
+    <nav class="nav-strip" aria-label="Simulator Modules">
+      <div class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-module="mod-1" role="tab" aria-selected="true"><span class="nav-num">1</span> Executive Dashboard</button>
+        <button class="nav-tab" data-module="mod-2" role="tab"><span class="nav-num">2</span> TowerCo Database (Task 1)</button>
+        <button class="nav-tab" data-module="mod-3" role="tab"><span class="nav-num">3</span> Import Duty &amp; Tariffs (Task 2)</button>
+        <button class="nav-tab" data-module="mod-4" role="tab"><span class="nav-num">4</span> Landed Cost Calculator</button>
+        <button class="nav-tab" data-module="mod-5" role="tab"><span class="nav-num">5</span> Supply Chain Strategy (A vs B)</button>
+        <button class="nav-tab" data-module="mod-6" role="tab"><span class="nav-num">6</span> Break-Even &amp; Feasibility</button>
+        <button class="nav-tab" data-module="mod-7" role="tab"><span class="nav-num">7</span> Prioritisation &amp; Gaps (Tasks 3–4)</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="app-container">
+    <!-- ==================== MODULE 1: EXECUTIVE DASHBOARD ==================== -->
+    <section id="mod-1" class="module-panel active">
+      <div class="module-header">
+        <div>
+          <h2>Executive Market Entry &amp; Supply Chain Dashboard</h2>
+          <p>Live synthesis of verified Mexican TowerCo research, official HS 8507.60 import duty analysis, and interactive supply-chain economics.</p>
+        </div>
+        <div class="header-actions">
+          <div class="control-pill" style="background:var(--white); color:var(--slate-900); border-color:var(--slate-300);" title="Controls how disclosed 'sites' vs 'towers' vs state utility networks are grouped">
+            <span>Tower Scope:</span>
+            <select id="dash-scope-select" style="background:var(--slate-50); color:var(--slate-900); border-color:var(--slate-300);" aria-label="Tower Count Comparability Scope">
+              <option value="split">Separate by Definition (Recommended)</option>
+              <option value="towers-only">Strict Commercial Tower Floors Only</option>
+              <option value="sites-plus-towers">All Commercial Disclosed (Mixed Sites+Towers)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" data-jump="mod-4">Open Landed Cost Calculator →</button>
+          <button class="btn btn-teal btn-sm" data-jump="mod-6">Open Break-Even Simulator →</button>
+        </div>
+      </div>
+
+      <div class="callout callout-amber">
+        <strong>Data Integrity Separation:</strong>
+        <span>TowerCo identities, ownership, verified site counts, and official TIGIE/SNICE tariff rules reflect primary public research (unverified counts remain blank, never extrapolated). All Exicom manufacturing BOM, freight, CapEx, and demand figures are <strong>[HYPOTHETICAL SCENARIO]</strong> assumptions for interactive modeling.</span>
+      </div>
+
+      <div class="kpi-grid" id="dash-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>Verified Mexican TowerCo Portfolios</h3>
+            <span class="badge badge-verified">Task 1 · Verified Only</span>
+          </div>
+          <div class="card-body">
+            <div id="chart-dash-towerco"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Model A (India Export) vs. Model B (Mexico Assembly)</h3>
+            <span class="badge badge-hypo">[HYPOTHETICAL] Unit Cost</span>
+          </div>
+          <div class="card-body">
+            <div id="chart-dash-supply"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>Landed Cost Composition (Selected Shipment Batch)</h3>
+            <span class="badge badge-hypo">[HYPOTHETICAL] + Verified Taxes</span>
+          </div>
+          <div class="card-body">
+            <div id="chart-dash-composition"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Local Assembly Break-Even Volume Analysis</h3>
+            <span class="badge badge-hypo">[HYPOTHETICAL] Annual Cost</span>
+          </div>
+          <div class="card-body">
+            <div id="chart-dash-breakeven"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header navy">
+          <h3>Executive Strategic Snapshot &amp; Immediate Next Actions</h3>
+          <button class="btn btn-ghost-light btn-sm" data-jump="mod-7">View Full Task 3 &amp; Task 4 Report →</button>
+        </div>
+        <div class="card-body" id="dash-exec-summary"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: MEXICO TOWERCO DATABASE ==================== -->
+    <section id="mod-2" class="module-panel">
+      <div class="module-header">
+        <div>
+          <h2>Module 2 — Mexico TowerCo Research Database (Task 1)</h2>
+          <p>Prioritizes passive tower-owning &amp; neutral-host infrastructure companies in Mexico (large and small). Unverified tower counts are intentionally left blank per assignment ground rules.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="btn-add-towerco">+ Add TowerCo</button>
+          <button class="btn btn-teal" id="btn-compare-towercos">Compare Selected (<span id="tc-selected-count">0</span>)</button>
+          <button class="btn" id="btn-export-towercos-csv">⬇ Export CSV</button>
+          <label class="btn" style="margin:0;">
+            ⬆ Import CSV
+            <input type="file" id="input-import-towercos-csv" accept=".csv,text/csv" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="callout callout-navy">
+        <strong>Task 1 Asset Verification &amp; Comparability Rules:</strong>
+        <span>
+          <strong>A</strong> = Company/regulator filing · <strong>B</strong> = Credible third-party report · <strong>C</strong> = Own estimate. Each record now distinguishes <strong>Pure-Play TowerCos</strong>, <strong>Diversified Tower+Fiber</strong> (e.g., Neutral Networks is fiber-first with ~300 secondary BTS sites), <strong>CFE Rights Partners</strong> (overlap risk), and <strong>State Utility CFE TEIT</strong>, plus whether disclosed numbers measure broad <em>sites</em> (incl. rooftops/DAS) or <em>towers</em>. Companies only — zero personal PII.
+        </span>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <input type="text" id="tc-search" class="search-input" placeholder="Search company, owner, asset role, notes..." />
+              <select id="tc-filter-asset" class="filter-select" aria-label="Filter by Business Model">
+                <option value="ALL">All Asset Models (13)</option>
+                <option value="Pure-Play Commercial TowerCo">Pure-Play Commercial TowerCos</option>
+                <option value="Diversified Tower + Fiber / DAS">Diversified Tower + Fiber/DAS</option>
+                <option value="Tower Developer / CFE Partner">Tower Dev / CFE Partners</option>
+                <option value="State Utility Telecom Network">State Utility (CFE TEIT)</option>
+              </select>
+              <select id="tc-filter-conf" class="filter-select" aria-label="Filter by Confidence">
+                <option value="ALL">All Confidence (A / B / C)</option>
+                <option value="A">Confidence A Only</option>
+                <option value="B">Confidence B Only</option>
+                <option value="C">Confidence C Only</option>
+              </select>
+              <select id="tc-filter-verified" class="filter-select" aria-label="Filter by Tower Count Status">
+                <option value="ALL">All Count Statuses</option>
+                <option value="VERIFIED">Disclosed Count Present</option>
+                <option value="BLANK">Blank / Undisclosed Only</option>
+              </select>
+              <select id="tc-sort" class="filter-select" aria-label="Sort TowerCos">
+                <option value="towers-desc">Sort: Disclosed Count (High → Low)</option>
+                <option value="towers-asc">Sort: Disclosed Count (Low → High)</option>
+                <option value="name-asc">Sort: Company Name (A → Z)</option>
+                <option value="conf-asc">Sort: Confidence (A → C)</option>
+              </select>
+            </div>
+            <div class="toolbar-group" id="tc-stats-summary" style="font-size:12.5px; color:var(--slate-600); font-weight:600;"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px;"><input type="checkbox" id="tc-select-all" title="Select visible rows for comparison" /></th>
+                  <th>Company Name</th>
+                  <th>Asset Model &amp; Overlap</th>
+                  <th>Ownership (Parent / Investor)</th>
+                  <th class="text-right">Disclosed Count (MX) &amp; Metric</th>
+                  <th>As At (Date)</th>
+                  <th>Other Countries</th>
+                  <th>Source URL</th>
+                  <th>Conf.</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tc-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: IMPORT DUTY & TARIFF CALCULATOR ==================== -->
+    <section id="mod-3" class="module-panel">
+      <div class="module-header">
+        <div>
+          <h2>Module 3 — Mexican Import Duty &amp; Tariff Schedule (Task 2 · HS 8507.60)</h2>
+          <p>Official TIGIE / SNICE / DOF classification workspace comparing finished Li-ion battery packs, cells, modules, BMS, enclosures, and rectifiers.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="btn-add-tariff">+ Add Tariff Line</button>
+          <button class="btn btn-teal" id="btn-compare-tariffs">Compare Selected (<span id="tar-selected-count">0</span>)</button>
+          <button class="btn" id="btn-export-tariffs-csv">⬇ Export CSV</button>
+          <label class="btn" style="margin:0;">
+            ⬆ Import CSV
+            <input type="file" id="input-import-tariffs-csv" accept=".csv,text/csv" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="callout callout-red">
+        <strong>2026 SNICE/DOF Amendments &amp; NOM Regulatory Compliance Alert:</strong>
+        <span>
+          1) <strong>2026 Decrees:</strong> Mexico enacted MFN tariff reforms on <strong>Dec 29, 2025</strong> (1,463 lines, eff. Jan 1, 2026), <strong>Apr 23, 2026</strong> (185 lines + PROSEC Art. 5, eff. Apr 24, 2026), and <strong>Oct 13, 2026</strong> (auto 9803.00.01). Neither India nor China has an FTA with Mexico; confirm 10-digit NICO status in <a href="https://www.snice.gob.mx" target="_blank" rel="noopener noreferrer">SNICE</a> &amp; <a href="https://www.dof.gob.mx" target="_blank" rel="noopener noreferrer">DOF</a>.<br/>
+          2) <strong>NOM Flags on 8507.60.01 00:</strong> Anexo 2.4.1 lists <strong>NOM-024-SCFI-2013</strong> with acotación <em>"Únicamente: De uso doméstico"</em>. Because informal exception letters were eliminated, industrial 48V telecom battery packs require formal <strong>DGN non-subjection criteria + engineering ficha técnica</strong> (plus UN3480/UN38.3 Hazmat, and IFT if wireless telemetry is embedded). VAT/IVA (16%) is NOT assumed recoverable unless verified.
+        </span>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <div class="btn-group" id="tar-category-filter">
+                <button class="active" data-cat="ALL">All Categories</button>
+                <button data-cat="Finished Li-ion Battery Pack">Finished Packs</button>
+                <button data-cat="Lithium-ion Cells">Li-ion Cells</button>
+                <button data-cat="Battery Modules">Battery Modules</button>
+                <button data-cat="Battery Parts & Components">Parts &amp; Components</button>
+              </div>
+              <input type="text" id="tar-search" class="search-input" placeholder="Search HS code, NICO, NOM, decree, origin..." />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px;"><input type="checkbox" id="tar-select-all" title="Select rows to compare" /></th>
+                  <th>Category</th>
+                  <th>Int'l HS</th>
+                  <th>Mexican Code (NICO)</th>
+                  <th>Description (Spanish / English)</th>
+                  <th class="text-right">IGI %</th>
+                  <th class="text-right">IVA %</th>
+                  <th>NOM / RRNA Flags (Anexo 2.4.1) &amp; Other Fees</th>
+                  <th>Origin</th>
+                  <th>2026 SNICE/DOF Status &amp; Source</th>
+                  <th>Classification Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tar-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: LANDED COST CALCULATOR ==================== -->
+    <section id="mod-4" class="module-panel">
+      <div class="module-header">
+        <div>
+          <h2>Module 4 — Mexican Landed Cost Calculator <span class="badge badge-hypo">[HYPOTHETICAL INPUTS]</span></h2>
+          <p>Interactive customs valuation, import duty, DTA, compounded IVA cash-flow, and unit landed cost model with transparent auditable formulas.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-sm" id="btn-lc-preset-sea">Load Sea FCL Preset (200 units)</button>
+          <button class="btn btn-sm" id="btn-lc-preset-air">Load Urgent Air DG Preset (50 units)</button>
+          <button class="btn btn-sm" id="btn-lc-preset-stress">Stress Test: +15% IGI Tariff</button>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <!-- Left Input Panel -->
+        <div class="card">
+          <div class="card-header navy">
+            <h3>Shipment, Logistics &amp; Customs Inputs</h3>
+            <span class="badge badge-hypo">Editable</span>
+          </div>
+          <div class="card-body">
+            <div class="form-section-title">Product Inputs (Values in Base USD)</div>
+            <div class="form-grid">
+              <div class="field">
+                <label>Mfg Cost / Battery (USD)</label>
+                <input type="number" id="lc-unitMfgCost" min="0" step="5" />
+              </div>
+              <div class="field">
+                <label>Number of Batteries (Qty)</label>
+                <input type="number" id="lc-quantity" min="1" step="10" />
+              </div>
+              <div class="field">
+                <label>Total Product Value (Auto)</label>
+                <input type="text" id="lc-productValue-display" readonly style="background:var(--slate-100); font-weight:700;" />
+              </div>
+              <div class="field">
+                <label>DG Packaging / Unit (USD)</label>
+                <input type="number" id="lc-packagingPerUnit" min="0" step="1" />
+              </div>
+            </div>
+
+            <div class="form-section-title">Transportation &amp; Logistics Inputs (Per Shipment)</div>
+            <div class="form-grid">
+              <div class="field full">
+                <label>Shipping Mode</label>
+                <div class="btn-group" id="lc-mode-group" style="width:100%;">
+                  <button type="button" data-mode="sea" class="active" style="flex:1;">🚢 Ocean Freight (Sea FCL/LCL DG)</button>
+                  <button type="button" data-mode="air" style="flex:1;">✈ Air Freight (Cargo DG UN3480)</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Export Inland Freight (USD)</label>
+                <input type="number" id="lc-inlandExport" min="0" step="50" />
+              </div>
+              <div class="field">
+                <label>Export Port Handling (USD)</label>
+                <input type="number" id="lc-exportHandling" min="0" step="50" />
+              </div>
+              <div class="field">
+                <label id="lc-freight-label">Int'l Ocean Freight (USD)</label>
+                <input type="number" id="lc-intlFreight" min="0" step="100" />
+              </div>
+              <div class="field">
+                <label>Cargo Insurance (% of FOB+Frt)</label>
+                <input type="number" id="lc-insuranceRatePct" min="0" step="0.05" />
+              </div>
+              <div class="field">
+                <label>Dest. Port / Terminal Handling</label>
+                <input type="number" id="lc-destPortHandling" min="0" step="50" />
+              </div>
+              <div class="field">
+                <label>Customs Clearance &amp; Broker</label>
+                <input type="number" id="lc-customsClearance" min="0" step="50" />
+              </div>
+              <div class="field full">
+                <label>Local Trucking in Mexico (Port → TowerCo Depot)</label>
+                <input type="number" id="lc-localMexDelivery" min="0" step="50" />
+              </div>
+            </div>
+
+            <div class="form-section-title">Mexican Import Tax &amp; Customs Valuation</div>
+            <div class="form-grid">
+              <div class="field full">
+                <label>Customs Valuation Basis (Valor en Aduana)</label>
+                <select id="lc-valuationBasis">
+                  <option value="cif">Statutory CIF (Product + Packing + Export Inland/Handling + Int'l Freight + Insurance)</option>
+                  <option value="fob">FOB Product + Packing Only (Non-Statutory Sensitivity Reference)</option>
+                  <option value="custom">Custom % of CIF Basis</option>
+                </select>
+              </div>
+              <div class="field" id="lc-custom-pct-wrap" style="display:none;">
+                <label>Custom Valuation % of CIF</label>
+                <input type="number" id="lc-customValuationPct" min="0" max="200" step="1" />
+              </div>
+              <div class="field">
+                <label>Import Duty — IGI (%)</label>
+                <input type="number" id="lc-igiPct" min="0" max="100" step="0.5" />
+              </div>
+              <div class="field">
+                <label>Customs Fee — DTA (%) <span class="field-hint">LFD 0.8%</span></label>
+                <input type="number" id="lc-dtaPct" min="0" max="10" step="0.1" />
+              </div>
+              <div class="field">
+                <label>Import VAT — IVA (%)</label>
+                <input type="number" id="lc-ivaPct" min="0" max="30" step="1" />
+              </div>
+              <div class="field">
+                <label>Other Customs / NOM Fees (USD)</label>
+                <input type="number" id="lc-otherCharges" min="0" step="50" />
+              </div>
+              <div class="field full">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="lc-vatRecoverable" />
+                  <span>VAT / IVA is legally recoverable via Mexican VAT-registered importer (if unchecked, treated as full cash/economic cost)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Results, Chart & Formula Audit -->
+        <div>
+          <div class="kpi-grid" id="lc-kpis" style="grid-template-columns: repeat(3, minmax(0, 1fr));"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Customs &amp; Landed Cost Summary</h3>
+                <span class="badge badge-info" id="lc-mode-badge">Sea Freight</span>
+              </div>
+              <div class="card-body" id="lc-breakdown-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Cost Share Composition</h3>
+              </div>
+              <div class="card-body">
+                <div id="chart-landed-comp"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Transparent Calculation Logic &amp; Formula Audit</h3>
+              <span class="badge badge-verified">Every Step Auditable</span>
+            </div>
+            <div class="card-body" id="lc-formula-audit"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 5: SUPPLY CHAIN STRATEGY SIMULATOR ==================== -->
+    <section id="mod-5" class="module-panel">
+      <div class="module-header">
+        <div>
+          <h2>Module 5 — Supply Chain Strategy Simulator (Model A vs. Model B) <span class="badge badge-hypo">[HYPOTHETICAL SCENARIO]</span></h2>
+          <p>Compares exporting finished packs from India (Model A) against importing Chinese cells/BMS/enclosures for local assembly in Mexico (Model B).</p>
+        </div>
+        <div class="header-actions">
+          <label class="checkbox-row" style="padding:5px 10px;">
+            <input type="checkbox" id="m5-vat-recoverable" />
+            <span>Recoverable Import IVA</span>
+          </label>
+          <button class="btn btn-teal btn-sm" id="btn-toggle-enclosure">Test Enclosure HS: 7326.90 (35%) ↔ 8538.10 (0%)</button>
+        </div>
+      </div>
+
+      <div class="callout callout-amber">
+        <strong>Trade &amp; Rules-of-Origin Compliance Advisory:</strong>
+        <span>Importing components from China does <strong>not</strong> eliminate import duties (e.g., steel enclosures under 7326.90.99 carry 35% IGI, and non-FTA Dec 2025 decrees raise duties on selected Ch. 85 lines). Further, assembling Chinese cells in Mexico does <strong>not</strong> automatically confer Mexican origin or USMCA preferential treatment—strict tariff-shift / regional value content rules apply.</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- MODEL A CARD -->
+        <div class="card">
+          <div class="card-header navy">
+            <h3>MODEL A: Manufacture in India → Export Finished Packs</h3>
+            <span class="badge badge-info">HS 8507.60.01 00</span>
+          </div>
+          <div class="card-body">
+            <p class="field-hint" style="margin-top:0;">Chain: Cell Suppliers → Exicom India Plant → Finished 48V Packs → Int'l Freight → Mexico Customs → TowerCo</p>
+            <div class="form-grid">
+              <div class="field"><label>Cell &amp; Component Cost / Unit (USD)</label><input type="number" id="m5-a-cell" min="0" step="5" /></div>
+              <div class="field"><label>India Mfg &amp; Assembly / Unit (USD)</label><input type="number" id="m5-a-mfg" min="0" step="5" /></div>
+              <div class="field"><label>Export Packaging / Unit (USD)</label><input type="number" id="m5-a-pkg" min="0" step="1" /></div>
+              <div class="field"><label>India Inland Logistics / Unit (USD)</label><input type="number" id="m5-a-inland" min="0" step="1" /></div>
+              <div class="field"><label>Export Handling / Unit (USD)</label><input type="number" id="m5-a-exp" min="0" step="1" /></div>
+              <div class="field"><label>Int'l Freight / Unit (USD)</label><input type="number" id="m5-a-freight" min="0" step="2" /></div>
+              <div class="field"><label>Cargo Insurance (%)</label><input type="number" id="m5-a-ins" min="0" step="0.05" /></div>
+              <div class="field"><label>Mexican IGI Duty (%)</label><input type="number" id="m5-a-igi" min="0" step="0.5" /></div>
+              <div class="field"><label>Mexican DTA Fee (%)</label><input type="number" id="m5-a-dta" min="0" step="0.1" /></div>
+              <div class="field"><label>Mexican Import IVA (%)</label><input type="number" id="m5-a-iva" min="0" step="1" /></div>
+              <div class="field"><label>Customs &amp; Port Clearance / Unit</label><input type="number" id="m5-a-clr" min="0" step="1" /></div>
+              <div class="field"><label>Local Mex Delivery / Unit (USD)</label><input type="number" id="m5-a-local" min="0" step="1" /></div>
+              <div class="field full"><label>Annual Fixed Commercial/Compliance Cost in Mexico (USD/yr)</label><input type="number" id="m5-a-fixed" min="0" step="5000" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODEL B CARD -->
+        <div class="card">
+          <div class="card-header navy" style="background:#0F5257;">
+            <h3>MODEL B: Import China Components → Assemble in Mexico</h3>
+            <span class="badge badge-hypo">Component Tariffs</span>
+          </div>
+          <div class="card-body">
+            <p class="field-hint" style="margin-top:0;">Chain: Chinese Suppliers → Mexico Customs (Component HS Codes) → Local Exicom Assembly → TowerCo</p>
+            <div class="table-wrap compact-table" style="margin-bottom:12px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Component Category</th>
+                    <th>HS / NICO</th>
+                    <th class="text-right">FOB ($)</th>
+                    <th class="text-right">Frt ($)</th>
+                    <th class="text-right">IGI %</th>
+                  </tr>
+                </thead>
+                <tbody id="m5-comp-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="form-section-title">Mexico Assembly Ops, Taxes &amp; Facility Fixed Costs</div>
+            <div class="form-grid-3">
+              <div class="field"><label>Mex Assembly Labor ($/u)</label><input type="number" id="m5-b-labor" min="0" step="2" /></div>
+              <div class="field"><label>Electricity &amp; OpEx ($/u)</label><input type="number" id="m5-b-elec" min="0" step="1" /></div>
+              <div class="field"><label>Quality Testing ($/u)</label><input type="number" id="m5-b-qa" min="0" step="1" /></div>
+              <div class="field"><label>Local Packaging ($/u)</label><input type="number" id="m5-b-pkg" min="0" step="1" /></div>
+              <div class="field"><label>Wastage (% of BOM)</label><input type="number" id="m5-b-waste" min="0" step="0.2" /></div>
+              <div class="field"><label>Local Distribution ($/u)</label><input type="number" id="m5-b-dist" min="0" step="1" /></div>
+              <div class="field"><label>Customs Clearance ($/u)</label><input type="number" id="m5-b-clr" min="0" step="1" /></div>
+              <div class="field"><label>Mex DTA (%)</label><input type="number" id="m5-b-dta" min="0" step="0.1" /></div>
+              <div class="field"><label>Mex Import IVA (%)</label><input type="number" id="m5-b-iva" min="0" step="1" /></div>
+              <div class="field"><label>Fixed Overhead ($/yr)</label><input type="number" id="m5-b-fixed" min="0" step="10000" /></div>
+              <div class="field"><label>Initial CapEx ($)</label><input type="number" id="m5-b-capex" min="0" step="25000" /></div>
+              <div class="field"><label>Plant Capacity (units/yr)</label><input type="number" id="m5-b-cap" min="100" step="500" /></div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="m5-b-origin" />
+                <span>Rules-of-Origin Compliance Verified (Note: assembling Chinese cells in Mexico does NOT automatically qualify as Mexican origin)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>Unit &amp; Annual Supply-Chain Cost Comparison</h3>
+            <span class="badge badge-info" id="m5-demand-badge"></span>
+          </div>
+          <div class="card-body" id="m5-comparison-table"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Unit Cost Stack: India Export vs. Mexico Assembly</h3>
+          </div>
+          <div class="card-body">
+            <div id="chart-strategy-compare"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 6: BREAK-EVEN & FINANCIAL FEASIBILITY ==================== -->
+    <section id="mod-6" class="module-panel">
+      <div class="module-header">
+        <div>
+          <h2>Module 6 — Break-Even &amp; Financial Feasibility Simulator <span class="badge badge-hypo">[HYPOTHETICAL SCENARIO]</span></h2>
+          <p>Evaluates volume thresholds, CapEx payback, and sensitivity across demand, ocean freight, and Mexican tariff shocks.</p>
+        </div>
+        <div class="header-actions">
+          <div class="btn-group" id="m6-demand-presets">
+            <button type="button" data-preset="low">Low Demand (1,200/yr)</button>
+            <button type="button" data-preset="medium" class="active">Medium (3,500/yr)</button>
+            <button type="button" data-preset="high">High (7,500/yr)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header navy">
+          <h3>Interactive Demand, Capacity &amp; Quick Sensitivity Controls</h3>
+          <span class="badge badge-hypo">Synced with Module 5</span>
+        </div>
+        <div class="card-body">
+          <div class="grid-3" style="margin-bottom:0;">
+            <div class="field">
+              <label>Annual Battery Demand (units/yr) <strong id="m6-demand-label" class="tabular"></strong></label>
+              <div class="range-row">
+                <input type="range" id="m6-demand-slider" min="200" max="15000" step="100" />
+                <input type="number" id="m6-demand-input" min="1" step="100" style="width:92px;" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Model A Int'l Freight / Unit (USD)</label>
+              <input type="number" id="m6-a-freight" min="0" step="2" />
+            </div>
+            <div class="field">
+              <label>Model A Mexican IGI Duty (%)</label>
+              <input type="number" id="m6-a-igi" min="0" step="0.5" />
+            </div>
+            <div class="field">
+              <label>Model B Annual Fixed Overhead (USD/yr)</label>
+              <input type="number" id="m6-b-fixed" min="0" step="10000" />
+            </div>
+            <div class="field">
+              <label>Model B Initial CapEx (USD)</label>
+              <input type="number" id="m6-b-capex" min="0" step="25000" />
+            </div>
+            <div class="field">
+              <label>Model B Assembly Labor ($/unit)</label>
+              <input type="number" id="m6-b-labor" min="0" step="2" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="m6-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>Break-Even Curve: Annual Total Cost vs. Volume</h3>
+          </div>
+          <div class="card-body">
+            <div id="chart-m6-breakeven"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Sensitivity Tornado: Freight, Tariff &amp; Demand Shocks</h3>
+          </div>
+          <div class="card-body">
+            <div id="chart-m6-sensitivity"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>Break-Even Formula Verification</h3>
+            <span class="badge badge-verified">Transparent Math</span>
+          </div>
+          <div class="card-body" id="m6-formula-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Scenario Sensitivity Matrix</h3>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sensitivity Driver</th>
+                    <th>Low Stress</th>
+                    <th>High Stress</th>
+                    <th>Winner Swing</th>
+                  </tr>
+                </thead>
+                <tbody id="m6-sensitivity-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 7: PRIORITISATION, TASK 3 & TASK 4 ==================== -->
+    <section id="mod-7" class="module-panel">
+      <div class="module-header">
+        <div>
+          <h2>Module 7 — Customer Prioritisation, Task 3 Recommendation &amp; Task 4 Gap Log</h2>
+          <p>Transparent weighted scoring engine (Task 3) plus structured research gap tracking (Task 4). High tower count alone is never treated as guaranteed purchasing intent.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-sm" id="btn-reset-weights">↺ Reset Weights &amp; Scores</button>
+          <button class="btn btn-primary btn-sm" id="btn-add-gap">+ Add Research Gap</button>
+          <button class="btn btn-sm" id="btn-export-gaps-csv">⬇ Export Gaps CSV</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header navy">
+            <h3>Weighted Criteria Configuration (Editable Weights)</h3>
+            <span class="badge badge-info" id="m7-weight-sum"></span>
+          </div>
+          <div class="card-body" id="m7-criteria-editor"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Comparative Weighted Ranking Chart (Top 8)</h3>
+          </div>
+          <div class="card-body">
+            <div id="chart-m7-ranking"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Editable TowerCo Scoring Matrix (1 = Lowest / Unverified Penalty · 5 = Highest Strategic Fit)</h3>
+          <span class="badge badge-verified">Facts Separated from Assumptions</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Company</th>
+                  <th class="text-right">Score / 100</th>
+                  <th class="text-right">Towers (MX)</th>
+                  <th>Conf.</th>
+                  <th>Towers (1–5)</th>
+                  <th>Access (1–5)</th>
+                  <th>Geo/Grid (1–5)</th>
+                  <th>Power Fit (1–5)</th>
+                  <th>Evidence (1–5)</th>
+                  <th>Supporting Evidence &amp; Missing Info</th>
+                </tr>
+              </thead>
+              <tbody id="m7-scoring-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header navy">
+          <h3>Task 3 — Half-Page Executive Recommendation (Auto-Synced to Ranking &amp; Model)</h3>
+          <button class="btn btn-ghost-light btn-sm" id="btn-print-task3">🖨 Print Task 3 Brief</button>
+        </div>
+        <div class="card-body" id="m7-task3-output"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header navy">
+          <h3>Task 4 — Research Gaps &amp; Questions Log (Gaps and questions tab)</h3>
+          <span class="badge badge-verified">4-Column Workbook Structure</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>What I was looking for</th>
+                  <th>Where I looked</th>
+                  <th>Why I stopped / what blocked me</th>
+                  <th>What I think would find it</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="m7-gaps-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Tooltip for SVG Charts -->
+  <div id="chart-tooltip" class="chart-tooltip" role="tooltip"></div>
+
+  <!-- Generic Interactive Modal -->
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal" id="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Edit Record</h3>
+        <button class="modal-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Dedicated Printable Executive Report (Visible on Print) -->
+  <div id="print-report" class="print-report"></div>
+
+  <script src="data.js"></script>
+  <script src="calculations.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
