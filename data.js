@@ -32,7 +32,7 @@ window.EXICOM_DATA = (function () {
       overlapRisk: "MNO spin-off (Telcel/América Móvil ecosystem)",
       asAtDate: "2025-12-31",
       otherCountries: "Costa Rica (310 sites). Note: Sitios Latinoamérica was spun off separately in 2022 for LatAm ex-Mexico & Colombia.",
-      sourceUrl: "https://telesites.com.mx",
+      sourceUrl: "https://www.telesites.com.mx",
       confidence: "A",
       notes: "FY 2025 disclosure reports 24,660 revenue-generating sites in Mexico (30,583 leases). Note: reported as 'sites' (towers + support structures), not purely greenfield macro towers. Q3 2026 consolidated reached 25,215 incl. Costa Rica (~8,470 Opsimex + ~16,435 FSITES = 24,905 Mexico)."
     },
@@ -47,7 +47,7 @@ window.EXICOM_DATA = (function () {
       overlapRisk: "None (verify managed vs owned split in 10-K)",
       asAtDate: "2025-12-31",
       otherCountries: "USA, Brazil, Chile, Colombia, Costa Rica, Peru, Europe, Africa (20+ global markets)",
-      sourceUrl: "https://www.americantower.com",
+      sourceUrl: "https://www.americantower.com/investor-relations/overview.html",
       confidence: "A",
       notes: "FY 2025 SEC Form 10-K reports 8,949 'communications sites' in Mexico (down from 9,698 as of 2024-12-31). Per 10-K definitions, 'communications sites' encompasses towers, DAS networks, and rooftop/third-party managed sites."
     },
@@ -197,7 +197,7 @@ window.EXICOM_DATA = (function () {
       overlapRisk: "Holds CFE/CFE TEIT contracts (e.g., CFETEIT-AD-0031-2021) — overlap risk",
       asAtDate: "",
       otherCountries: "None (Mexico only)",
-      sourceUrl: "https://www.intellisitesolutions.com",
+      sourceUrl: "https://www.intellisite.com.mx",
       confidence: "B",
       notes: "Develops/operates owned rooftops, greenfield towers & indoor DAS AND holds CFE/CFE TEIT master lease agreements to commercialize CFE utility structures for MNOs (Telcel, AT&T, Movistar, Altán). Verify owned vs CFE-managed split before sizing."
     },
@@ -234,6 +234,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.snice.gob.mx",
       effectiveDate: "2022-12-12 (Check vs Apr 23, 2026 DOF 185-line & Dec 29, 2025 decrees)",
       decree2026Status: "Base TIGIE lists Ex. (0%). Dec 29, 2025 decree (1,463 lines) excluded 8507.60.01; verify exact 10-digit NICO against Apr 23, 2026 DOF 185-line annex & PROSEC Art. 5 in SNICE before dispatch.",
+      verificationBadge: "Base IGI Verified (0%) · NOM-024 Industrial Exclusion Unverified",
+      isVerifiedLegal: false,
       isSelectedPrimary: true,
       notes: "PRIMARY CODE FOR TASK 2. TIGIE 2022 consolidated lithium-ion accumulators under 8507.60.01 00 (8507.60.99 does not exist in current LIGIE). While Ex. (0%) applies in base TIGIE, NOM regulatory flags ('Únicamente: De uso doméstico') require documented proof of industrial telecom end-use to avoid customs holds. India has no active FTA with Mexico (PTA ToR signed, not yet in force)."
     },
@@ -252,6 +254,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.dof.gob.mx",
       effectiveDate: "2026-04-24 (Checked vs Dec 2025 & Apr 23, 2026 DOF decrees)",
       decree2026Status: "Base TIGIE lists Ex. (0%). Confirm Apr 23, 2026 PROSEC Art. 5 electrical/electronic eligibility and latest SNICE NICO table with agente aduanal.",
+      verificationBadge: "Base IGI Verified (0%) · 2026 NICO & NOM Exclusion Unverified",
+      isVerifiedLegal: false,
       isSelectedPrimary: false,
       notes: "Mexico has no FTA with China. Base TIGIE tariff for 8507.60.01 00 is Ex. (0%), meaning bare Chinese cells and finished Indian packs currently share 0% baseline IGI unless amended at NICO/PROSEC level."
     },
@@ -270,6 +274,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.snice.gob.mx",
       effectiveDate: "2026-04-24 (Verify Apr 23, 2026 DOF 185-line & PROSEC Art. 5)",
       decree2026Status: "Verify against Apr 23, 2026 DOF 185-fraction reform (electrical/electronic parts & PROSEC Art. 5).",
+      verificationBadge: "UNVERIFIED SKU Eligibility — Broker Ruling Required",
+      isVerifiedLegal: false,
       isSelectedPrimary: false,
       notes: "Applies only to dedicated accumulator parts (separators, cell frames). Active BMS electronics and steel cabinets do NOT qualify automatically under 8507.90."
     },
@@ -288,6 +294,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.snice.gob.mx",
       effectiveDate: "2026-04-24 (Verify 10-digit NICO vs Dec 2025 & Apr 2026 DOF)",
       decree2026Status: "HIGH SENSITIVITY: Dec 29, 2025 & Apr 23, 2026 DOF decrees adjusted electrical/electronic fractions (5%–35%) and PROSEC Art. 5. Confirm exact 10-digit NICO before assuming 0%.",
+      verificationBadge: "UNVERIFIED 10-Digit NICO & 2026 Decree Exposure (0%–25%)",
+      isVerifiedLegal: false,
       isSelectedPrimary: false,
       notes: "Standalone BMS boards imported for Mexico assembly may classify under 8537.10.99, 8504, or 8542 depending on PCB architecture. Stress-test 15%–25% duty risk in Module 5."
     },
@@ -306,6 +314,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.dof.gob.mx",
       effectiveDate: "2026-04-24 (Extended/confirmed under Apr 23, 2026 DOF decree)",
       decree2026Status: "Apr 23, 2026 DOF decree made permanent/extended 5%–35% MFN steel tariffs from 2024 decrees (with narrow PROSEC Art. 5 exceptions for qualifying electrical/auto manufacturers).",
+      verificationBadge: "35% Steel Tariff Confirmed · PROSEC Exclusion Unverified",
+      isVerifiedLegal: false,
       isSelectedPrimary: false,
       notes: "CRITICAL SUPPLY-CHAIN TRAP: Unfitted sheet-metal enclosures from China/India without Chapter 85.37 switchgear dedication risk 35% IGI under 7326.90.99 (unless qualifying for PROSEC Art. 5 or 8538.10.01)."
     },
@@ -324,6 +334,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.snice.gob.mx",
       effectiveDate: "2026-04-24 (Verify NICO & Apr 23, 2026 DOF annex)",
       decree2026Status: "Verify against Apr 23, 2026 DOF 185-fraction list & PROSEC Art. 5.",
+      verificationBadge: "UNVERIFIED Qualification — CAD Technical Dossier Req.",
+      isVerifiedLegal: false,
       isSelectedPrimary: false,
       notes: "Alternative enclosure code if broker defends Chapter 85 classification. Enters at Ex. (0%) base IGI vs 35% under 7326.90.99."
     },
@@ -342,6 +354,8 @@ window.EXICOM_DATA = (function () {
       sourceUrl: "https://www.snice.gob.mx",
       effectiveDate: "2026-04-24 (Check Dec 2025 & Apr 23, 2026 DOF decrees)",
       decree2026Status: "Subheading-dependent (0%–25% exposure): 8504.40.06 (telecom DC/DC) vs .99 residual lines must be verified by 10-digit NICO in SNICE post-Apr 23, 2026 decree.",
+      verificationBadge: "UNVERIFIED NICO (0%–25%) & NOM-001/019 Req.",
+      isVerifiedLegal: false,
       isSelectedPrimary: false,
       notes: "Relevant to Exicom's rectifier/DC power system exports alongside Li-ion backup packs. Generic .99 converter lines carry non-FTA tariff & electrical NOM exposure."
     }

@@ -274,7 +274,7 @@
         value: tcMetrics.totalCompanies > 0 ? String(tcMetrics.totalCompanies) : "Data not available",
         sub: `${towercos.filter((t) => t.assetType === "Pure-Play Commercial TowerCo").length} pure-play · ${towercos.filter((t) => t.assetType !== "Pure-Play Commercial TowerCo").length} diversified/CFE/partner`,
         badge: `<span class="badge badge-verified">Task 1</span>`,
-        accent: ""
+        accent: "accent-indigo"
       },
       {
         label: "Verified Ownership Coverage",
@@ -288,7 +288,7 @@
         value: towerKpiVal,
         sub: towerKpiSub,
         badge: towerKpiBadge,
-        accent: "",
+        accent: "accent-blue",
         smText: towerKpiSm
       },
       {
@@ -296,33 +296,53 @@
         value: tcMetrics.totalCompanies > 0 ? `${tcMetrics.countCoveragePct}%` : "Data not available",
         sub: `${tcMetrics.disclosedCount} numeric disclosures (${tcMetrics.undisclosedCount} blank) · ${tcMetrics.confACount} Conf. A`,
         badge: `<span class="badge badge-info">Audit Trail</span>`,
-        accent: "accent-blue"
+        accent: "accent-purple"
       },
       {
-        label: "Est. Landed Cost — Model A (India)",
-        value: fmt(sim.modelA.variableActiveUnit),
-        sub: `${sim.vatRecoverable ? "Ex-Recoverable IVA" : "Cash Basis incl. 16% IVA"} · ${state.strategy.modelA.mexIgiPct}% IGI`,
+        label: "Model A Unit Cost (India Export)",
+        value: fmt(sim.modelA.allInUnitInclAmort),
+        sub: "All-In Unit Cost @ selected volume",
+        breakdown: [
+          ["Variable Unit (incl. tax)", fmt(sim.modelA.variableActiveUnit)],
+          ["Fixed Retainer / Unit", fmt(sim.modelA.fixedPerUnit)],
+          ["CapEx Amortisation / Unit", fmt(0)]
+        ],
         badge: `<span class="badge badge-hypo">Hypothetical</span>`,
-        accent: "accent-amber"
+        accent: "accent-indigo"
       },
       {
-        label: "Est. Landed Cost — Model B (Mex)",
-        value: fmt(sim.modelB.allInUnitExCapex),
-        sub: `Var: ${fmt(sim.modelB.variableActiveUnit)} + Fixed/u @ ${sim.demand.toLocaleString()}/yr`,
+        label: "Model B Unit Cost (Mex Assembly)",
+        value: fmt(sim.modelB.allInUnitInclAmort),
+        sub: "Fully Loaded (incl. CapEx Amort.)",
+        breakdown: [
+          ["Variable Unit (incl. tax)", fmt(sim.modelB.variableActiveUnit)],
+          ["Annual OpEx Overhead / Unit", fmt(sim.modelB.fixedPerUnit)],
+          ["All-In Ex-CapEx / Unit", fmt(sim.modelB.allInUnitExCapex)],
+          ["CapEx Amortisation / Unit", fmt(sim.modelB.amortCapexPerUnit)]
+        ],
         badge: `<span class="badge badge-hypo">Hypothetical</span>`,
-        accent: "accent-amber"
+        accent: "accent-teal"
       },
       {
         label: `Annual Cost @ ${sim.demand.toLocaleString()} Units`,
         value: `${fmtShort(sim.modelA.totalAnnual)} vs ${fmtShort(sim.modelB.totalAnnualExCapex)}`,
-        sub: `Model A vs Model B OpEx (${breakEvenRes.recommendedModelAtDemand})`,
+        sub: `OpEx Winner: ${breakEvenRes.recommendedModelAtDemand}`,
+        breakdown: [
+          ["OpEx Basis (A vs B)", `${fmtShort(sim.modelA.totalAnnual)} vs ${fmtShort(sim.modelB.totalAnnualExCapex)}`],
+          ["Incl. CapEx Amort (A vs B)", `${fmtShort(sim.modelA.totalAnnual)} vs ${fmtShort(sim.modelB.totalAnnualInclAmort)}`],
+          ["Annual OpEx Delta (A − B)", fmt(breakEvenRes.annualSavingsOpex, 0)]
+        ],
         badge: `<span class="badge badge-hypo">Hypothetical</span>`,
-        accent: "accent-blue"
+        accent: "accent-amber"
       },
       {
         label: "1st Target & Break-Even Volume",
         value: task3Rec.topCompany ? task3Rec.topCompany.split("(")[0].trim() : "Data not available",
-        sub: `BEP: ${beDisplay} (${breakEvenRes.operatingBreakEvenStatus === "meaningful" ? "Mathematically valid" : "See Module 6"})`,
+        sub: `Operating BEP (Ex-CapEx): ${beDisplay}`,
+        breakdown: [
+          ["Amortized BEP (Incl. CapEx)", breakEvenRes.amortizedBreakEvenVolume !== null ? `${breakEvenRes.amortizedBreakEvenVolume.toLocaleString()} / yr` : "Not viable"],
+          ["Payback Period", breakEvenRes.paybackStatus]
+        ],
         badge: `<span class="badge badge-verified">Task 3 + Mod 6</span>`,
         accent: "accent-teal",
         smText: true
@@ -337,6 +357,7 @@
         </div>
         <div class="kpi-value ${k.smText ? "sm-text" : ""}">${esc(k.value)}</div>
         <div class="kpi-sub">${esc(k.sub)}</div>
+        ${k.breakdown ? `<div class="kpi-breakdown">${k.breakdown.map(([lbl, val]) => `<div class="kpi-line"><span>${esc(lbl)}</span><strong>${esc(val)}</strong></div>`).join("")}</div>` : ""}
       </div>
     `).join("");
 
@@ -348,22 +369,22 @@
     const primaryTariff = state.tariffs.find((t) => t.isSelectedPrimary) || state.tariffs[0];
     document.getElementById("dash-exec-summary").innerHTML = `
       <div class="grid-3" style="margin-bottom:0;">
-        <div>
+        <div class="summary-tile tile-teal">
           <h4 style="margin:0 0 6px; color:var(--navy-900);">1. Recommended Entry Customer (Task 3)</h4>
           <p style="margin:0; font-size:13px; color:var(--slate-700);">
             <strong>${esc(task3Rec.topCompany)}</strong> ranks #1 (${task3Rec.topScore ? task3Rec.topScore.toFixed(1) : "—"}/100) by pairing verifiable commercial tower scale (&gt;3,750 towers) with PE-backed independent procurement—avoiding Telcel/América Móvil lock-in, CFE public-tender friction, and fiber-heavy operators.
           </p>
         </div>
-        <div>
+        <div class="summary-tile tile-indigo">
           <h4 style="margin:0 0 6px; color:var(--navy-900);">2. 2026 Tariff &amp; NOM Regulatory Finding (Task 2)</h4>
           <p style="margin:0; font-size:13px; color:var(--slate-700);">
-            Official TIGIE code <strong>${esc(primaryTariff ? primaryTariff.nationalCode : "8507.60.01 00")}</strong> lists <strong>${primaryTariff ? primaryTariff.igiPct : 0}% IGI</strong> (+0.8% DTA, 16% IVA), verified against Dec 29, 2025 &amp; Apr 23, 2026 DOF reforms—yet requires formal DGN industrial non-subjection proof for <strong>NOM-024 ("Únicamente: De uso doméstico")</strong>. Bare steel enclosures risk <strong>35% IGI (7326.90.99)</strong>.
+            Official TIGIE code <strong>${esc(primaryTariff ? primaryTariff.nationalCode : "8507.60.01 00")}</strong> lists <strong>${primaryTariff ? primaryTariff.igiPct : 0}% IGI</strong> (+0.8% DTA, 16% IVA), verified against Dec 29, 2025 &amp; Apr 23, 2026 DOF reforms—yet industrial exclusion from <strong>NOM-024 ("Únicamente: De uso doméstico")</strong> requires formal broker/DGN clearance. Bare steel enclosures risk <strong>35% IGI (7326.90.99)</strong>.
           </p>
         </div>
-        <div>
+        <div class="summary-tile tile-amber">
           <h4 style="margin:0 0 6px; color:var(--navy-900);">3. Supply-Chain Strategy Verdict</h4>
           <p style="margin:0; font-size:13px; color:var(--slate-700);">
-            At <strong>${sim.demand.toLocaleString()} batteries/yr</strong> (hypothetical scenario), <strong>${esc(breakEvenRes.recommendedModelAtDemand)}</strong> is lower-cost (${fmt(Math.abs(breakEvenRes.annualSavingsOpex), 0)} annual delta). Export-first from India (Model A) avoids ${fmt(sim.modelB.initialCapEx, 0)} CapEx &amp; USMCA origin traps until firm anchor volume exceeds break-even (${esc(beDisplay)}).
+            At <strong>${sim.demand.toLocaleString()} batteries/yr</strong> (hypothetical scenario), Model A All-In = <strong>${fmt(sim.modelA.allInUnitInclAmort)}/u</strong> vs Model B OpEx = <strong>${fmt(sim.modelB.allInUnitExCapex)}/u</strong> (Fully Loaded incl. CapEx = <strong>${fmt(sim.modelB.allInUnitInclAmort)}/u</strong>). Export-first from India avoids ${fmt(sim.modelB.initialCapEx, 0)} CapEx &amp; USMCA origin risk until anchor volume clears BEP (${esc(beDisplay)}).
           </p>
         </div>
       </div>
@@ -802,6 +823,7 @@
           </td>
           <td>${esc(t.originCountry)}</td>
           <td class="cell-wrap">
+            <div style="margin-bottom:4px;"><span class="badge ${t.isVerifiedLegal ? "badge-verified" : "badge-warning"}">${esc(t.verificationBadge || "Verify 10-digit NICO")}</span></div>
             <div style="font-size:11.5px; font-weight:600;">${esc(t.effectiveDate)}</div>
             <div class="field-hint" style="margin-top:3px;">${esc(t.decree2026Status || "")}</div>
             ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="margin-top:4px;">Official Source ↗</a>` : ""}
@@ -962,7 +984,13 @@
           if (t) {
             Object.assign(t, payload);
           } else {
-            state.tariffs.push({ id: "tar-" + Date.now(), isSelectedPrimary: false, ...payload });
+            state.tariffs.push({
+              id: "tar-" + Date.now(),
+              isSelectedPrimary: false,
+              verificationBadge: "User Entry — Verify 10-Digit NICO",
+              isVerifiedLegal: false,
+              ...payload
+            });
           }
           closeModal();
           saveState();
@@ -1104,18 +1132,22 @@
         label: "Landed Cost / Battery (Cash)",
         value: fmt(lcRes.unitCash),
         sub: `Includes 16% import IVA cash outlay (${fmt(lcRes.importIva / lcRes.qty)}/u)`,
-        accent: ""
+        accent: "accent-indigo"
       },
       {
         label: "Economic Cost / Battery",
         value: fmt(lcRes.unitEconomic),
-        sub: lc.vatRecoverable ? "Excludes recoverable IVA (verified entity)" : "Equals Cash (VAT recovery NOT assumed)",
+        sub: lc.vatRecoverable ? "Excludes recoverable IVA (verified Mexican entity)" : "Equals Cash (VAT recovery UNVERIFIED / not assumed)",
         accent: "accent-teal"
       },
       {
         label: "Total Import Cash at Customs",
         value: fmt(lcRes.totalImportCashAtCustoms),
-        sub: `IGI + DTA + IVA + Port + Brokerage (${lcRes.effectiveDutyAndTaxLoadPct.toFixed(1)}% of CV)`,
+        sub: `IGI + DTA + IVA + Port + Brokerage`,
+        breakdown: [
+          ["Customs Cash % of Customs Value", `${lcRes.totalCustomsCashPctOfCv.toFixed(1)}%`],
+          ["Effective Taxes Only (IGI+DTA+IVA)", `${lcRes.effectiveDutyAndTaxLoadPct.toFixed(1)}% of CV`]
+        ],
         accent: "accent-amber"
       }
     ].map((k) => `
@@ -1123,6 +1155,7 @@
         <div class="kpi-label">${esc(k.label)}</div>
         <div class="kpi-value">${esc(k.value)}</div>
         <div class="kpi-sub">${esc(k.sub)}</div>
+        ${k.breakdown ? `<div class="kpi-breakdown">${k.breakdown.map(([lbl, val]) => `<div class="kpi-line"><span>${esc(lbl)}</span><strong>${esc(val)}</strong></div>`).join("")}</div>` : ""}
       </div>
     `).join("");
 
@@ -1310,10 +1343,12 @@
             <tr><td>Local Assembly, Testing, Pkg &amp; Wastage</td><td class="text-right tabular">—</td><td class="text-right tabular">${fmt(b.assemblyOpsUnit)}</td></tr>
             <tr><td>Local Mexico Distribution</td><td class="text-right tabular">${fmt(a.localDeliveryUnit)}</td><td class="text-right tabular">${fmt(b.localDistributionUnit)}</td></tr>
             <tr style="background:#F8FAFC; font-weight:700;"><td>Variable Unit Cost (Active Tax Basis)</td><td class="text-right tabular">${fmt(a.variableActiveUnit)}</td><td class="text-right tabular">${fmt(b.variableActiveUnit)}</td></tr>
-            <tr><td>Annual Fixed Overhead / Unit (@ ${sim.demand.toLocaleString()}/yr)</td><td class="text-right tabular">${fmt(a.fixedAnnual / sim.demand)}</td><td class="text-right tabular">${fmt(b.fixedAnnualOverhead / sim.demand)}</td></tr>
-            <tr><td>Amortized CapEx / Unit (${b.capexAmortYears} yrs)</td><td class="text-right tabular">—</td><td class="text-right tabular">${fmt(b.amortAnnualCapex / sim.demand)}</td></tr>
-            <tr style="background:#F0FDFA; font-weight:800;"><td>All-In Unit Cost (Incl. CapEx Amort.)</td><td class="text-right tabular">${fmt(a.allInUnit)}</td><td class="text-right tabular">${fmt(b.allInUnitInclAmort)}</td></tr>
+            <tr><td>Annual Fixed Overhead / Unit (@ ${sim.demand.toLocaleString()}/yr)</td><td class="text-right tabular">${fmt(a.fixedPerUnit)}</td><td class="text-right tabular">${fmt(b.fixedPerUnit)}</td></tr>
+            <tr style="background:#EFF6FF; font-weight:700;"><td>All-In Unit Cost Ex-CapEx (OpEx Basis)</td><td class="text-right tabular">${fmt(a.allInUnitExCapex)}</td><td class="text-right tabular">${fmt(b.allInUnitExCapex)}</td></tr>
+            <tr><td>Amortized CapEx / Unit (${b.capexAmortYears} yrs)</td><td class="text-right tabular">${fmt(0)}</td><td class="text-right tabular">${fmt(b.amortCapexPerUnit)}</td></tr>
+            <tr style="background:#ECFDF5; font-weight:800;"><td>Fully Loaded Unit Cost (Incl. CapEx Amort.)</td><td class="text-right tabular">${fmt(a.allInUnitInclAmort)}</td><td class="text-right tabular">${fmt(b.allInUnitInclAmort)}</td></tr>
             <tr><td><strong>Total Annual Cost (OpEx Basis)</strong></td><td class="text-right tabular"><strong>${fmt(a.totalAnnual, 0)}</strong></td><td class="text-right tabular"><strong>${fmt(b.totalAnnualExCapex, 0)}</strong></td></tr>
+            <tr><td><strong>Total Annual Cost (Incl. CapEx Amort.)</strong></td><td class="text-right tabular"><strong>${fmt(a.totalAnnual, 0)}</strong></td><td class="text-right tabular"><strong>${fmt(b.totalAnnualInclAmort, 0)}</strong></td></tr>
           </tbody>
         </table>
       </div>
@@ -1482,10 +1517,14 @@
 
     document.getElementById("m6-sensitivity-tbody").innerHTML = be.sensitivityRows.map((r) => `
       <tr>
-        <td><strong>${esc(r.lever)}</strong></td>
-        <td class="tabular">${esc(r.lowLabel)}: <strong>${fmtShort(r.lowAnnualSavings)}</strong></td>
-        <td class="tabular">${esc(r.highLabel)}: <strong>${fmtShort(r.highAnnualSavings)}</strong></td>
-        <td>${esc(r.lowWinner)} ↔ ${esc(r.highWinner)}</td>
+        <td>
+          <strong>${esc(r.lever)}</strong>
+          <div class="field-hint"><code>${esc(r.changedVariable)}</code></div>
+        </td>
+        <td class="tabular">${esc(r.lowLabel)}<br/><strong>${fmtShort(r.lowAnnualSavings)}</strong></td>
+        <td class="tabular" style="background:#FFFBEB;">${esc(r.baseLabel)}<br/><strong>${fmtShort(r.baseAnnualSavings)}</strong></td>
+        <td class="tabular">${esc(r.highLabel)}<br/><strong>${fmtShort(r.highAnnualSavings)}</strong></td>
+        <td>${esc(r.lowWinner)} → ${esc(r.baseWinner)} → ${esc(r.highWinner)}</td>
       </tr>
     `).join("");
   }

@@ -234,6 +234,7 @@ window.EXICOM_CALC = (function () {
       unitCash,
       unitEconomic,
       effectiveDutyAndTaxLoadPct: customsValue > 0 ? ((importDuty + dtaFee + importIva) / customsValue) * 100 : 0,
+      totalCustomsCashPctOfCv: customsValue > 0 ? (totalImportCashAtCustoms / customsValue) * 100 : 0,
       formulas
     };
   }
@@ -326,6 +327,10 @@ window.EXICOM_CALC = (function () {
     const bTotalAnnualExCapex = bFixedAnnualOverhead + demand * bVarActive;
     const bTotalAnnualInclAmort = bFixedAnnualOverhead + bAmortAnnualCapex + demand * bVarActive;
 
+    const aFixedPerUnit = aFixedAnnual / demand;
+    const bFixedPerUnit = bFixedAnnualOverhead / demand;
+    const bAmortCapexPerUnit = bAmortAnnualCapex / demand;
+
     const aAllInUnit = aTotalAnnual / demand;
     const bAllInUnitExCapex = bTotalAnnualExCapex / demand;
     const bAllInUnitInclAmort = bTotalAnnualInclAmort / demand;
@@ -352,8 +357,12 @@ window.EXICOM_CALC = (function () {
         variableEconomicUnit: aVarEconomicUnit,
         variableActiveUnit: aVarActive,
         fixedAnnual: aFixedAnnual,
+        fixedPerUnit: aFixedPerUnit,
+        amortCapexPerUnit: 0,
         totalAnnual: aTotalAnnual,
-        allInUnit: aAllInUnit
+        allInUnit: aAllInUnit,
+        allInUnitExCapex: aAllInUnit,
+        allInUnitInclAmort: aAllInUnit
       },
       modelB: {
         components,
@@ -376,9 +385,11 @@ window.EXICOM_CALC = (function () {
         variableEconomicUnit: bVarEconomicUnit,
         variableActiveUnit: bVarActive,
         fixedAnnualOverhead: bFixedAnnualOverhead,
+        fixedPerUnit: bFixedPerUnit,
         initialCapEx: bInitialCapEx,
         capexAmortYears: bCapexYears,
         amortAnnualCapex: bAmortAnnualCapex,
+        amortCapexPerUnit: bAmortCapexPerUnit,
         annualCapacity: bCapacity,
         exceedsCapacity: demand > bCapacity,
         rulesOfOriginVerified: Boolean(b.rulesOfOriginVerified),
@@ -458,75 +469,106 @@ window.EXICOM_CALC = (function () {
       });
     }
 
+    const baseFreightA = nonNeg(strategyParams.modelA.intlFreight);
+    const baseIgiA = nonNeg(strategyParams.modelA.mexIgiPct);
+    const encComp = (strategyParams.modelB.components || []).find((c) => c.id === "comp-enclosure") || (strategyParams.modelB.components || [])[2];
+    const cellComp = (strategyParams.modelB.components || []).find((c) => c.id === "comp-cells") || (strategyParams.modelB.components || [])[0];
+    const baseEncIgi = encComp ? nonNeg(encComp.igiPct) : 0;
+    const baseCellIgi = cellComp ? nonNeg(cellComp.igiPct) : 0;
+    const baseLaborB = nonNeg(strategyParams.modelB.assemblyLaborMex);
+
+    const lowFreightA = Number((baseFreightA * 0.7).toFixed(2));
+    const highFreightA = Number((baseFreightA * 1.5).toFixed(2));
+    const lowIgiA = 0;
+    const highIgiA = baseIgiA + 15;
+    const lowEncIgi = 0;
+    const highEncIgi = baseEncIgi > 35 ? baseEncIgi + 15 : 35;
+    const lowCellIgi = 0;
+    const highCellIgi = baseCellIgi + 20;
+    const lowLaborB = Number((baseLaborB * 0.75).toFixed(2));
+    const highLaborB = Number((baseLaborB * 1.35).toFixed(2));
+    const lowDemand = Math.max(100, Math.min(strategyParams.demand.presets.low, Math.round(demand * 0.5)));
+    const highDemand = Math.max(strategyParams.demand.presets.high, Math.round(demand * 1.5));
+
+    const updateCompDuty = (targetComp, newDutyPct) => ({
+      ...strategyParams.modelB,
+      components: (strategyParams.modelB.components || []).map((c) =>
+        (targetComp && c.id === targetComp.id) ? { ...c, igiPct: newDutyPct } : c
+      )
+    });
+
     const sensitivityRows = [
       {
-        lever: "Model A Int'l Freight (-30% / +50%)",
-        lowLabel: "-30% Freight",
-        highLabel: "+50% Freight",
-        lowSim: computeSupplyChainComparison(strategyParams, { modelA: { intlFreight: strategyParams.modelA.intlFreight * 0.7 } }),
-        highSim: computeSupplyChainComparison(strategyParams, { modelA: { intlFreight: strategyParams.modelA.intlFreight * 1.5 } })
+        lever: "Model A Int'l Freight",
+        changedVariable: "modelA.intlFreight ($/unit)",
+        lowLabel: `-30% ($${lowFreightA})`,
+        baseLabel: `$${baseFreightA}/u`,
+        highLabel: `+50% ($${highFreightA})`,
+        lowSim: computeSupplyChainComparison(strategyParams, { modelA: { intlFreight: lowFreightA } }),
+        highSim: computeSupplyChainComparison(strategyParams, { modelA: { intlFreight: highFreightA } })
       },
       {
-        lever: "Model A IGI Tariff Rate (0% vs +15% non-FTA risk)",
-        lowLabel: "0% IGI (Current 8507.60.01)",
-        highLabel: "15% IGI Stress Test",
-        lowSim: computeSupplyChainComparison(strategyParams, { modelA: { mexIgiPct: 0 } }),
-        highSim: computeSupplyChainComparison(strategyParams, { modelA: { mexIgiPct: 15 } })
+        lever: "Model A Mexican IGI Duty",
+        changedVariable: "modelA.mexIgiPct (%)",
+        lowLabel: `${lowIgiA}% IGI`,
+        baseLabel: `${baseIgiA}% IGI`,
+        highLabel: `${highIgiA}% IGI`,
+        lowSim: computeSupplyChainComparison(strategyParams, { modelA: { mexIgiPct: lowIgiA } }),
+        highSim: computeSupplyChainComparison(strategyParams, { modelA: { mexIgiPct: highIgiA } })
       },
       {
-        lever: "Model B Enclosure Tariff (0% 8538.10 vs 35% 7326.90)",
-        lowLabel: "0% (8538.10.01 Qualified)",
-        highLabel: "35% (7326.90.99 Steel)",
-        lowSim: computeSupplyChainComparison(strategyParams, {
-          modelB: {
-            ...strategyParams.modelB,
-            components: strategyParams.modelB.components.map((c, idx) => idx === 2 ? { ...c, igiPct: 0 } : c)
-          }
-        }),
-        highSim: computeSupplyChainComparison(strategyParams, {
-          modelB: {
-            ...strategyParams.modelB,
-            components: strategyParams.modelB.components.map((c, idx) => idx === 2 ? { ...c, igiPct: 35 } : c)
-          }
-        })
+        lever: "Model B Enclosure Duty (8538 vs 7326)",
+        changedVariable: "comp-enclosure.igiPct (%)",
+        lowLabel: `${lowEncIgi}% (8538.10)`,
+        baseLabel: `${baseEncIgi}%`,
+        highLabel: baseEncIgi > 35 ? `${highEncIgi}% (Stress)` : `${highEncIgi}% (7326.90)`,
+        lowSim: computeSupplyChainComparison(strategyParams, { modelB: updateCompDuty(encComp, lowEncIgi) }),
+        highSim: computeSupplyChainComparison(strategyParams, { modelB: updateCompDuty(encComp, highEncIgi) })
       },
       {
-        lever: "Model B Chinese Cell Tariff (0% vs +20% Stress)",
-        lowLabel: "0% Cell IGI (Current)",
-        highLabel: "+20% Cell IGI Stress",
-        lowSim: computeSupplyChainComparison(strategyParams, {
-          modelB: {
-            ...strategyParams.modelB,
-            components: strategyParams.modelB.components.map((c, idx) => idx === 0 ? { ...c, igiPct: 0 } : c)
-          }
-        }),
-        highSim: computeSupplyChainComparison(strategyParams, {
-          modelB: {
-            ...strategyParams.modelB,
-            components: strategyParams.modelB.components.map((c, idx) => idx === 0 ? { ...c, igiPct: 20 } : c)
-          }
-        })
+        lever: "Model B Chinese Cell Duty",
+        changedVariable: "comp-cells.igiPct (%)",
+        lowLabel: `${lowCellIgi}% IGI`,
+        baseLabel: `${baseCellIgi}% IGI`,
+        highLabel: `${highCellIgi}% IGI`,
+        lowSim: computeSupplyChainComparison(strategyParams, { modelB: updateCompDuty(cellComp, lowCellIgi) }),
+        highSim: computeSupplyChainComparison(strategyParams, { modelB: updateCompDuty(cellComp, highCellIgi) })
       },
       {
-        lever: "Annual Demand Volume (Low 1.2k vs High 7.5k)",
-        lowLabel: "Low (1,200/yr)",
-        highLabel: "High (7,500/yr)",
-        lowSim: computeSupplyChainComparison(strategyParams, { annualDemand: strategyParams.demand.presets.low }),
-        highSim: computeSupplyChainComparison(strategyParams, { annualDemand: strategyParams.demand.presets.high })
+        lever: "Model B Mex Assembly Labor",
+        changedVariable: "modelB.assemblyLaborMex ($/u)",
+        lowLabel: `-25% ($${lowLaborB})`,
+        baseLabel: `$${baseLaborB}/u`,
+        highLabel: `+35% ($${highLaborB})`,
+        lowSim: computeSupplyChainComparison(strategyParams, { modelB: { assemblyLaborMex: lowLaborB } }),
+        highSim: computeSupplyChainComparison(strategyParams, { modelB: { assemblyLaborMex: highLaborB } })
+      },
+      {
+        lever: "Annual Demand Volume",
+        changedVariable: "demand.annualDemand (units/yr)",
+        lowLabel: `${lowDemand.toLocaleString()}/yr`,
+        baseLabel: `${demand.toLocaleString()}/yr`,
+        highLabel: `${highDemand.toLocaleString()}/yr`,
+        lowSim: computeSupplyChainComparison(strategyParams, { annualDemand: lowDemand }),
+        highSim: computeSupplyChainComparison(strategyParams, { annualDemand: highDemand })
       }
     ].map((item) => {
       const baseNet = sim.modelA.totalAnnual - sim.modelB.totalAnnualExCapex;
       const lowNet = item.lowSim.modelA.totalAnnual - item.lowSim.modelB.totalAnnualExCapex;
       const highNet = item.highSim.modelA.totalAnnual - item.highSim.modelB.totalAnnualExCapex;
+      const winner = (n) => n > 0 ? "Model B" : "Model A";
       return {
         lever: item.lever,
+        changedVariable: item.changedVariable,
         lowLabel: item.lowLabel,
+        baseLabel: item.baseLabel,
         highLabel: item.highLabel,
         lowAnnualSavings: lowNet,
         highAnnualSavings: highNet,
         baseAnnualSavings: baseNet,
-        lowWinner: lowNet > 0 ? "Model B (Mexico)" : "Model A (India)",
-        highWinner: highNet > 0 ? "Model B (Mexico)" : "Model A (India)"
+        lowWinner: winner(lowNet),
+        baseWinner: winner(baseNet),
+        highWinner: winner(highNet)
       };
     });
 

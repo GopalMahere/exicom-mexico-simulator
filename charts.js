@@ -125,72 +125,75 @@ window.EXICOM_CHARTS = (function () {
     const mB = sim.modelB;
 
     const segmentsA = [
-      { label: "Product / BOM", val: mA.fobUnit, color: "#1F3864" },
+      { label: "Product / BOM", val: mA.fobUnit, color: "#1D4ED8" },
       { label: "Int'l Freight & Ins.", val: mA.freightUnit + mA.insuranceUnit, color: "#0284C7" },
-      { label: "IGI Duty", val: mA.dutyUnit, color: "#DC2626" },
-      { label: "DTA & Clearance", val: mA.dtaUnit + mA.clearanceUnit, color: "#F59E0B" },
+      { label: "IGI Duty", val: mA.dutyUnit, color: "#E11D48" },
+      { label: "DTA & Clearance", val: mA.dtaUnit + mA.clearanceUnit, color: "#D97706" },
       { label: "Import IVA", val: sim.vatRecoverable ? 0 : mA.ivaUnit, color: "#7C3AED" },
-      { label: "Local Mex Delivery", val: mA.localDeliveryUnit, color: "#0D9488" }
+      { label: "Local Mex Delivery", val: mA.localDeliveryUnit, color: "#0D9488" },
+      { label: "Fixed Retainer/Unit", val: mA.fixedPerUnit, color: "#475569" }
     ];
-
-    const amortPerUnit = mB.amortAnnualCapex / Math.max(1, sim.demand);
-    const fixedPerUnitB = mB.fixedAnnualOverhead / Math.max(1, sim.demand);
 
     const segmentsB = [
-      { label: "Chinese BOM (Cells/BMS/Enc.)", val: mB.bomFobUnit, color: "#1F3864" },
+      { label: "Chinese BOM (Cells/BMS/Enc.)", val: mB.bomFobUnit, color: "#1D4ED8" },
       { label: "Int'l Freight & Ins.", val: mB.freightUnit + mB.insuranceUnit, color: "#0284C7" },
-      { label: "Component IGI Duty", val: mB.dutyUnit, color: "#DC2626" },
-      { label: "DTA & Clearance", val: mB.dtaUnit + mB.clearanceUnit, color: "#F59E0B" },
+      { label: "Component IGI Duty", val: mB.dutyUnit, color: "#E11D48" },
+      { label: "DTA & Clearance", val: mB.dtaUnit + mB.clearanceUnit, color: "#D97706" },
       { label: "Import IVA", val: sim.vatRecoverable ? 0 : mB.ivaUnit, color: "#7C3AED" },
       { label: "Mex Assembly & Dist.", val: mB.assemblyOpsUnit + mB.localDistributionUnit, color: "#0D9488" },
-      { label: "Fixed Overhead / Unit", val: fixedPerUnitB, color: "#64748B" },
-      { label: "Amortized CapEx / Unit", val: amortPerUnit, color: "#94A3B8" }
+      { label: "Fixed OpEx Overhead/u", val: mB.fixedPerUnit, color: "#475569" },
+      { label: "CapEx Amortisation/u", val: mB.amortCapexPerUnit, color: "#94A3B8" }
     ];
 
-    const totalA = segmentsA.reduce((s, x) => s + x.val, 0) + (mA.fixedAnnual / Math.max(1, sim.demand));
+    const totalA = segmentsA.reduce((s, x) => s + x.val, 0);
     const totalB = segmentsB.reduce((s, x) => s + x.val, 0);
     const maxTotal = Math.max(totalA, totalB, 1);
 
-    const W = 660;
-    const H = 220;
+    const W = 680;
+    const H = 250;
     const leftPad = 148;
-    const rightPad = 110;
+    const rightPad = 95;
     const plotW = W - leftPad - rightPad;
 
-    function drawRow(label, segs, yPos, totalUsd) {
+    function drawRow(label, subMeta, segs, yPos, totalUsd) {
       let curX = leftPad;
       const rects = segs.filter((s) => s.val > 0.01).map((s) => {
         const w = (s.val / maxTotal) * plotW;
         const tip = `<strong>${esc(label)} — ${esc(s.label)}</strong><br/>${C.formatMoney(s.val, currency, fxMxn, fxInr)} / battery`;
-        const out = `<rect x="${curX.toFixed(1)}" y="${yPos}" width="${Math.max(1.5, w).toFixed(1)}" height="38" fill="${s.color}" data-tip="${esc(tip)}" class="chart-hover" />`;
+        const out = `<rect x="${curX.toFixed(1)}" y="${yPos}" width="${Math.max(1.5, w).toFixed(1)}" height="32" fill="${s.color}" data-tip="${esc(tip)}" class="chart-hover" />`;
         curX += w;
         return out;
       }).join("");
       return `
-        <text x="${leftPad - 10}" y="${yPos + 23}" text-anchor="end" class="svg-label-dark">${esc(label)}</text>
+        <text x="${leftPad - 10}" y="${yPos + 20}" text-anchor="end" class="svg-label-dark">${esc(label)}</text>
         ${rects}
-        <text x="${(curX + 8).toFixed(1)}" y="${yPos + 23}" class="svg-val-strong">${esc(C.formatMoney(totalUsd, currency, fxMxn, fxInr))}</text>
+        <text x="${(curX + 8).toFixed(1)}" y="${yPos + 20}" class="svg-val-strong">${esc(C.formatMoney(totalUsd, currency, fxMxn, fxInr))}</text>
+        <text x="${leftPad}" y="${yPos + 46}" class="svg-axis-text">${esc(subMeta)}</text>
       `;
     }
 
-    const rowA = drawRow("Model A (India Export)", [...segmentsA, { label: "Fixed Retainer/Unit", val: mA.fixedAnnual / Math.max(1, sim.demand), color: "#64748B" }], 28, mA.allInUnit);
-    const rowB = drawRow("Model B (Mex Assembly)", segmentsB, 90, mB.allInUnitInclAmort);
+    const metaA = `All-In Unit = Var ${C.formatMoney(mA.variableActiveUnit, currency, fxMxn, fxInr)} + Fixed ${C.formatMoney(mA.fixedPerUnit, currency, fxMxn, fxInr)}`;
+    const metaB = `Fully Loaded = Var ${C.formatMoney(mB.variableActiveUnit, currency, fxMxn, fxInr)} + OpEx ${C.formatMoney(mB.fixedPerUnit, currency, fxMxn, fxInr)} + CapEx ${C.formatMoney(mB.amortCapexPerUnit, currency, fxMxn, fxInr)} (Ex-CapEx: ${C.formatMoney(mB.allInUnitExCapex, currency, fxMxn, fxInr)})`;
+
+    const rowA = drawRow("Model A (India Export)", metaA, segmentsA, 18, mA.allInUnitInclAmort);
+    const rowB = drawRow("Model B (Mex Assembly)", metaB, segmentsB, 86, mB.allInUnitInclAmort);
 
     const legendItems = [
-      { label: "Product / BOM", color: "#1F3864" },
+      { label: "Product / BOM", color: "#1D4ED8" },
       { label: "Freight & Ins.", color: "#0284C7" },
-      { label: "IGI Duty", color: "#DC2626" },
-      { label: "DTA & Clearance", color: "#F59E0B" },
+      { label: "IGI Duty", color: "#E11D48" },
+      { label: "DTA & Clearance", color: "#D97706" },
       { label: sim.vatRecoverable ? "IVA (Recovered)" : "Import IVA", color: "#7C3AED" },
       { label: "Mex Assembly / Deliv.", color: "#0D9488" },
-      { label: "Fixed & CapEx", color: "#64748B" }
+      { label: "Fixed OpEx", color: "#475569" },
+      { label: "CapEx Amort.", color: "#94A3B8" }
     ];
 
     const legendSvg = legendItems.map((it, idx) => {
       const col = idx % 4;
       const row = Math.floor(idx / 4);
-      const lx = 24 + col * 158;
-      const ly = 160 + row * 22;
+      const lx = 20 + col * 162;
+      const ly = 186 + row * 22;
       return `
         <rect x="${lx}" y="${ly}" width="11" height="11" rx="2" fill="${it.color}" />
         <text x="${lx + 16}" y="${ly + 10}" class="svg-legend-text">${esc(it.label)}</text>
@@ -215,11 +218,11 @@ window.EXICOM_CHARTS = (function () {
     if (!el || !landedResult) return;
 
     const items = [
-      { label: "Battery Mfg + Packaging", val: landedResult.productValue + landedResult.totalPackaging, color: "#1F3864" },
-      { label: "Export Inland & Handling", val: landedResult.inlandExport + landedResult.exportHandling, color: "#334155" },
+      { label: "Battery Mfg + Packaging", val: landedResult.productValue + landedResult.totalPackaging, color: "#1D4ED8" },
+      { label: "Export Inland & Handling", val: landedResult.inlandExport + landedResult.exportHandling, color: "#475569" },
       { label: "Int'l Freight & Insurance", val: landedResult.intlFreight + landedResult.insuranceCost, color: "#0284C7" },
-      { label: "Mexican IGI Duty", val: landedResult.importDuty, color: "#DC2626" },
-      { label: "DTA + Customs + Port + Other", val: landedResult.dtaFee + landedResult.destPortHandling + landedResult.customsClearance + landedResult.otherCharges, color: "#F59E0B" },
+      { label: "Mexican IGI Duty", val: landedResult.importDuty, color: "#E11D48" },
+      { label: "DTA + Customs + Port + Other", val: landedResult.dtaFee + landedResult.destPortHandling + landedResult.customsClearance + landedResult.otherCharges, color: "#D97706" },
       { label: "Import IVA (16%)", val: landedResult.importIva, color: "#7C3AED" },
       { label: "Local Mexico Delivery", val: landedResult.localMexDelivery, color: "#0D9488" }
     ];
@@ -366,6 +369,9 @@ window.EXICOM_CHARTS = (function () {
     const zeroX = leftPad + plotW / 2;
     const scale = (plotW / 2) / maxAbs;
 
+    const baseNet = sensitivityRows[0].baseAnnualSavings;
+    const baseX = zeroX + baseNet * scale;
+
     const bars = sensitivityRows.map((r, idx) => {
       const y = topPad + idx * rowH;
       const x1 = zeroX + Math.min(r.lowAnnualSavings, r.highAnnualSavings) * scale;
@@ -374,13 +380,13 @@ window.EXICOM_CHARTS = (function () {
       const lowX = zeroX + r.lowAnnualSavings * scale;
       const highX = zeroX + r.highAnnualSavings * scale;
 
-      const tip = `<strong>${esc(r.lever)}</strong><br/>${esc(r.lowLabel)}: ${C.formatMoney(r.lowAnnualSavings, currency, fxMxn, fxInr)} (${esc(r.lowWinner)})<br/>${esc(r.highLabel)}: ${C.formatMoney(r.highAnnualSavings, currency, fxMxn, fxInr)} (${esc(r.highWinner)})`;
+      const tip = `<strong>${esc(r.lever)}</strong><br/>Variable: <code>${esc(r.changedVariable)}</code><br/>Low (${esc(r.lowLabel)}): ${C.formatMoney(r.lowAnnualSavings, currency, fxMxn, fxInr)} (${esc(r.lowWinner)})<br/>Base (${esc(r.baseLabel)}): ${C.formatMoney(r.baseAnnualSavings, currency, fxMxn, fxInr)} (${esc(r.baseWinner)})<br/>High (${esc(r.highLabel)}): ${C.formatMoney(r.highAnnualSavings, currency, fxMxn, fxInr)} (${esc(r.highWinner)})`;
       const shortLever = r.lever.length > 34 ? r.lever.slice(0, 33) + "…" : r.lever;
       return `
         <g class="chart-hover" data-tip="${esc(tip)}">
           <text x="${leftPad - 10}" y="${y + 22}" text-anchor="end" class="svg-label-dark">${esc(shortLever)}</text>
           <rect x="${x1.toFixed(1)}" y="${y + 8}" width="${spanW.toFixed(1)}" height="18" rx="4" fill="#CBD5E1" />
-          <circle cx="${lowX.toFixed(1)}" cy="${y + 17}" r="5.5" fill="#1F3864" />
+          <circle cx="${lowX.toFixed(1)}" cy="${y + 17}" r="5.5" fill="#1D4ED8" />
           <circle cx="${highX.toFixed(1)}" cy="${y + 17}" r="5.5" fill="#0D9488" />
         </g>
       `;
@@ -389,10 +395,11 @@ window.EXICOM_CHARTS = (function () {
     el.innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Sensitivity Analysis on Annual Net Savings">
         <line x1="${zeroX.toFixed(1)}" y1="${topPad - 6}" x2="${zeroX.toFixed(1)}" y2="${H - 22}" stroke="#475569" stroke-width="1.5" stroke-dasharray="3,3" />
+        <line x1="${baseX.toFixed(1)}" y1="${topPad - 6}" x2="${baseX.toFixed(1)}" y2="${H - 22}" stroke="#D97706" stroke-width="1.5" />
         <text x="${(leftPad + plotW * 0.2).toFixed(1)}" y="15" text-anchor="middle" class="svg-axis-text">← Model A (India) Cheaper</text>
         <text x="${(leftPad + plotW * 0.8).toFixed(1)}" y="15" text-anchor="middle" class="svg-axis-text">Model B (Mexico) Savings →</text>
         ${bars}
-        <text x="${zeroX.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="svg-axis-note">Annual Cost Delta (Model A − Model B OpEx; Blue = Low Case, Teal = High Case)</text>
+        <text x="${zeroX.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="svg-axis-note">Annual OpEx Savings (Model A − Model B; Amber Line = Base ${esc(C.formatShortMoney(baseNet, currency, fxMxn, fxInr))}, Blue = Low, Teal = High)</text>
       </svg>
     `;
     attachTooltipHandlers(el);

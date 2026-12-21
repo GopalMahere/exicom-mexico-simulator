@@ -386,7 +386,7 @@
                 <input type="number" id="lc-igiPct" min="0" max="100" step="0.5" />
               </div>
               <div class="field">
-                <label>Customs Fee — DTA (%) <span class="field-hint">LFD 0.8%</span></label>
+                <label>Customs Fee — DTA (%) <span class="field-hint">LFD 0.8% assumption</span></label>
                 <input type="number" id="lc-dtaPct" min="0" max="10" step="0.1" />
               </div>
               <div class="field">
@@ -400,7 +400,7 @@
               <div class="field full">
                 <label class="checkbox-row">
                   <input type="checkbox" id="lc-vatRecoverable" />
-                  <span>VAT / IVA is legally recoverable via Mexican VAT-registered importer (if unchecked, treated as full cash/economic cost)</span>
+                  <span>VAT / IVA is legally recoverable (UNVERIFIED ASSUMPTION — requires verified Mexican VAT-registered importer; keep unchecked for cash/economic cost)</span>
                 </label>
               </div>
             </div>
@@ -645,17 +645,19 @@
 
         <div class="card">
           <div class="card-header">
-            <h3>Scenario Sensitivity Matrix</h3>
+            <h3>Scenario Sensitivity Matrix (Base-Reconciled)</h3>
+            <span class="badge badge-info">OpEx Savings Basis</span>
           </div>
           <div class="card-body">
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Sensitivity Driver</th>
-                    <th>Low Stress</th>
-                    <th>High Stress</th>
-                    <th>Winner Swing</th>
+                    <th>Driver &amp; Changed Input</th>
+                    <th>Low Case</th>
+                    <th>Base Case</th>
+                    <th>High Case</th>
+                    <th>Winner (L → B → H)</th>
                   </tr>
                 </thead>
                 <tbody id="m6-sensitivity-tbody"></tbody>

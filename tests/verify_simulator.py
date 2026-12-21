@@ -207,9 +207,13 @@ def test_js_syntax_and_data_integrity():
     assert by_tier.get("commercial-sites") == 33609, f"Expected 33,609 broad sites, got {by_tier}"
     assert by_tier.get("state-utility") == 5229, f"Expected 5,229 CFE state towers, got {by_tier}"
 
-    # Verify 2026 SNICE/DOF decrees and NOM-024 industrial acotacion documented
+    # Verify 2026 SNICE/DOF decrees, NOM-024 domestic acotacion, official URLs & unverified assumption flags
     assert "23 de abril de 2026" in data_js or "Apr 23, 2026" in data_js, "Missing Apr 23, 2026 DOF decree reference"
     assert "NOM-024-SCFI-2013" in data_js and "Únicamente: De uso doméstico" in data_js, "Missing NOM-024 domestic acotacion details"
+    assert "https://www.intellisite.com.mx" in data_js, "Expected official intellisite.com.mx URL"
+    assert "intellisitesolutions.com" not in data_js, "Old intellisitesolutions.com domain should not appear"
+    assert "https://www.americantower.com/investor-relations/overview.html" in data_js, "Expected ATC IR/SEC URL"
+    assert "verificationBadge:" in data_js and "UNVERIFIED" in data_js, "Expected explicit unverified legal/tariff badges"
 
     print(f"[PASS] JS Delimiter & Data Audit: 4 JS files valid; 13 TowerCos separated ({by_tier['commercial-towers']:,} tower floors, {by_tier['commercial-sites']:,} broad sites, {by_tier['state-utility']:,} state LTE, 8 blank).")
 
@@ -227,47 +231,73 @@ def test_financial_formulas():
     other = 450
     iva_base = cif + igi + dta + other       # 167,062.7988
     iva = iva_base * 0.16                    # 26,730.047808
+    customs_cash = igi + dta + iva + 1200 + 1100 + other  # 30,802.371608
+    taxes_only = igi + dta + iva             # 28,052.371608
     cash_total = cif + igi + dta + iva + 1200 + 1100 + 2400 + other
     econ_ex_vat = cash_total - iva
+    assert round(customs_cash, 2) == 30802.37, f"Unexpected customs cash: {customs_cash}"
+    assert round((customs_cash / cif) * 100, 1) == 18.6, "Customs cash share of CV must be 18.6%"
+    assert round((taxes_only / cif) * 100, 1) == 17.0, "Effective IGI+DTA+IVA load on CV must be 17.0%"
     assert round(cash_total, 2) == 198492.85, f"Unexpected cash total: {cash_total}"
     assert round(cash_total / qty, 2) == 992.46, f"Unexpected unit cash: {cash_total / qty}"
     assert round(econ_ex_vat / qty, 2) == 858.81, f"Unexpected unit ex-VAT: {econ_ex_vat / qty}"
 
-    # Model A vs Model B Break-Even Math
+    # Model A vs Model B Break-Even & Cost-Basis Reconciliation Math
+    demand = 3500
     a_fob = 520 + 185 + 25 + 12 + 8          # 750
     a_ins = (a_fob + 42) * 0.0045            # 3.564
     a_cif = a_fob + 42 + a_ins               # 795.564
     a_dta = a_cif * 0.008                    # 6.364512
     a_iva = (a_cif + a_dta) * 0.16           # 128.308562
     a_var_cash = a_cif + a_dta + a_iva + 18 + 15  # 963.237074
+    a_all_in = a_var_cash + (35000 / demand)      # 973.237074
 
     # Model B with 7326.90.99 35% enclosure duty
-    comps = [
-        (375, 14, 0.0),
-        (85, 3, 0.0),
-        (72, 6, 0.35),
-        (38, 3, 0.05),
-    ]
-    b_cif = 0.0
-    b_duty = 0.0
-    b_bom = 0.0
-    for u, f, r in comps:
-        ins_c = (u + f) * 0.0045
-        c_cif = u + f + ins_c
-        b_bom += u
-        b_cif += c_cif
-        b_duty += c_cif * r
-    b_dta = b_cif * 0.008
-    b_iva = (b_cif + b_duty + b_dta) * 0.16
-    b_ops = 58 + 18 + 14 + 18 + (b_bom * 0.02)
-    b_var_cash = b_cif + b_duty + b_dta + b_iva + 15 + b_ops + 15
+    def calc_model_b(enc_igi=0.35, cell_igi=0.0, labor=58.0, dem=3500):
+        comps = [
+            (375, 14, cell_igi),
+            (85, 3, 0.0),
+            (72, 6, enc_igi),
+            (38, 3, 0.05),
+        ]
+        b_cif = 0.0
+        b_duty = 0.0
+        b_bom = 0.0
+        for u, f, r in comps:
+            ins_c = (u + f) * 0.0045
+            c_cif = u + f + ins_c
+            b_bom += u
+            b_cif += c_cif
+            b_duty += c_cif * r
+        b_dta = b_cif * 0.008
+        b_iva = (b_cif + b_duty + b_dta) * 0.16
+        b_ops = labor + 18 + 14 + 18 + (b_bom * 0.02)
+        b_var_cash = b_cif + b_duty + b_dta + b_iva + 15 + b_ops + 15
+        b_ex_capex = b_var_cash + (240000 / dem)
+        b_loaded = b_ex_capex + ((450000 / 5) / dem)
+        return b_var_cash, b_ex_capex, b_loaded
+
+    b_var_cash, b_ex_capex, b_loaded = calc_model_b()
+    assert round(a_all_in, 2) == 973.24, f"Expected Model A All-In $973.24, got {a_all_in}"
+    assert round(b_ex_capex, 2) == 952.20, f"Expected Model B Ex-CapEx $952.20, got {b_ex_capex}"
+    assert round(b_loaded, 2) == 977.91, f"Expected Model B Fully Loaded $977.91, got {b_loaded}"
 
     var_saving = a_var_cash - b_var_cash
     add_fixed = 240000 - 35000  # 205,000
     bep = int(-(-add_fixed // var_saving))  # math.ceil
     assert var_saving > 0, "Expected positive variable cash saving at baseline"
-    assert 2000 < bep < 4000, f"Expected meaningful baseline BEP in 2k-4k range, got {bep}"
-    print(f"[PASS] Independent Financial Math: Unit Cash LC=${cash_total/qty:.2f}, Model A=${a_var_cash:.2f}/u, Model B=${b_var_cash:.2f}/u, Operating BEP={bep:,} units/yr.")
+    assert bep == 2576, f"Expected baseline BEP=2576, got {bep}"
+
+    # Sensitivity Audit: Enclosure 0% vs 35%, Cell 0% vs 20%, Base reconciles identically
+    base_net = (35000 + demand * a_var_cash) - (240000 + demand * b_var_cash)
+    b_var_enc0, _, _ = calc_model_b(enc_igi=0.0)
+    enc0_net = (35000 + demand * a_var_cash) - (240000 + demand * b_var_enc0)
+    assert enc0_net > base_net, "0% enclosure tariff must increase Model B annual savings vs 35%"
+    b_var_cell20, _, _ = calc_model_b(cell_igi=0.20)
+    cell20_net = (35000 + demand * a_var_cash) - (240000 + demand * b_var_cell20)
+    assert cell20_net < base_net, "20% Chinese cell tariff must reduce Model B annual savings"
+
+    print(f"[PASS] Independent Financial Math: Customs Cash={customs_cash/cif*100:.1f}% CV (Taxes={taxes_only/cif*100:.1f}% CV); Model A=${a_all_in:.2f}/u, Model B=${b_ex_capex:.2f} Ex-CapEx / ${b_loaded:.2f} Loaded, BEP={bep:,}/yr, Sensitivity reconciled.")
 
 
 def test_http_server_assets():
